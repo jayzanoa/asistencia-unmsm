@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>UNMSM - Asistencia de Magísteres</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { transition: all 0.2s ease; }
+        body { background: #eef2f5; font-family: 'Segoe UI', Roboto, system-ui; }
+        .card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(0,0,0,0.12); }
+        .page { animation: fadeSlide 0.25s ease-out; }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-primary { background-color: #005b9f; }
+        .btn-primary:hover { background-color: #003f6b; transform: scale(1.02); }
+        .acta-container {
+            font-family: 'Times New Roman', 'Segoe UI', serif;
+            background: white;
+            padding: 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .acta-titulo { text-align: center; font-weight: bold; font-size: 1.3rem; margin-bottom: 0.25rem; }
+        .acta-sub { text-align: center; font-size: 0.9rem; }
+        .acta-fecha { text-align: right; font-size: 0.85rem; margin: 10px 0; }
+        .acta-tabla { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        .acta-tabla th, .acta-tabla td { border: 1px solid #000; padding: 8px; vertical-align: top; }
+        .acta-tabla th { background-color: #f0f0f0; font-weight: bold; text-align: center; }
+        .acta-firma { margin-top: 30px; text-align: right; font-size: 0.8rem; }
+        @media print {
+            body * { visibility: hidden; }
+            #reportPrintArea, #reportPrintArea * { visibility: visible; }
+            #reportPrintArea { position: absolute; top: 0; left: 0; width: 100%; padding: 20px; margin: 0; background: white; }
+            .no-print { display: none; }
+            .acta-tabla th, .acta-tabla td { border: 1px solid black !important; }
+        }
+        .logo-super { max-width: 90%; height: auto; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<div class="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+    <div class="relative min-h-[85vh]">
+
+        <!-- LOGIN (imagen grande) -->
+        <div id="page-login" class="page active flex flex-col justify-center items-center p-6 md:p-10 bg-white">
+            <div class="w-full max-w-md mx-auto">
+                <div class="text-center mb-8">
+                    <img src="https://i.imgur.com/FXKXERj.png" alt="Escudo UNMSM" class="w-64 h-64 mx-auto mb-4 logo-super" style="object-fit: contain;">
+                    <h1 class="text-3xl font-extrabold text-gray-800">UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS</h1>
+                    <p class="text-sm text-gray-500">Decana de América · Facultad de Ciencias Matemáticas</p>
+                    <p class="text-xs text-gray-400 mt-1">Sistema de Control de Asistencia – Magísteres</p>
+                </div>
+                <form id="loginForm" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1"><i class="fas fa-user mr-2"></i>Usuario (código o DNI)</label>
+                        <input type="text" id="loginUsername" placeholder="Ej: jperez" class="w-full p-3 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1"><i class="fas fa-lock mr-2"></i>Contraseña</label>
+                        <input type="password" id="loginPassword" placeholder="********" class="w-full p-3 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none">
+                    </div>
+                    <button type="submit" class="btn-primary w-full text-white font-bold py-3 rounded-xl shadow-md text-lg mt-4">Ingresar <i class="fas fa-arrow-right ml-2"></i></button>
+                </form>
+                <p class="text-center text-xs text-gray-400 mt-6">Cualquier usuario/contraseña. Los registros se guardan localmente en cada navegador.</p>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page hidden flex flex-col p-5 md:p-7 bg-gray-50">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800" id="dashboardUserName">Bienvenido, Mg.</h2>
+                    <p class="text-sm text-gray-500">Facultad de Ciencias Matemáticas · UNMSM</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm font-semibold"><i class="far fa-calendar-alt mr-1"></i> <span id="todayDate"></span></div>
+                    <button id="logoutBtn" class="w-10 h-10 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-red-50 hover:text-red-500"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border p-5 mb-6 card-hover">
+                <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide"><i class="far fa-clock mr-1"></i> Mi jornada de hoy</h3>
+                <div class="flex justify-between items-center flex-wrap gap-3 mt-2">
+                    <div><div class="text-4xl font-bold text-gray-800 font-mono" id="current-time-display">--:--:--</div>
+                    <span class="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full text-xs font-medium" id="statusBadge">Sin registrar</span></div>
+                    <div class="text-right text-sm"><p><i class="fas fa-sign-in-alt text-blue-500"></i> Última entrada: <span id="lastEntryTime" class="font-medium">---</span></p>
+                    <p><i class="fas fa-sign-out-alt text-orange-500"></i> Última salida: <span id="lastExitTime" class="font-medium">---</span></p></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+                <button onclick="registrarAsistencia('Entrada')" class="bg-white p-5 rounded-2xl shadow-sm border flex items-center justify-between card-hover">
+                    <div class="flex items-center gap-4"><div class="w-14 h-14 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-2xl"><i class="fas fa-fingerprint"></i></div>
+                    <div class="text-left"><p class="font-bold">Registrar Entrada</p><p class="text-xs text-gray-400">Marca inicio de clase</p></div></div><i class="fas fa-chevron-right text-gray-300"></i>
+                </button>
+                <button onclick="registrarAsistencia('Salida')" class="bg-white p-5 rounded-2xl shadow-sm border flex items-center justify-between card-hover">
+                    <div class="flex items-center gap-4"><div class="w-14 h-14 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl"><i class="fas fa-door-open"></i></div>
+                    <div class="text-left"><p class="font-bold">Registrar Salida</p><p class="text-xs text-gray-400">Finalizar jornada</p></div></div><i class="fas fa-chevron-right text-gray-300"></i>
+                </button>
+            </div>
+            <button onclick="navigateTo('reporte_profesores')" class="bg-emerald-700 hover:bg-emerald-800 w-full py-4 rounded-xl font-bold text-white shadow-md flex items-center justify-center gap-2 text-lg">
+                <i class="fas fa-chart-simple"></i> 📋 Reporte diario de profesores
+            </button>
+        </div>
+
+        <!-- REPORTE OFICIAL (imagen pequeña) -->
+        <div id="page-reporte_profesores" class="page hidden p-5 md:p-7 bg-white">
+            <div class="flex justify-between items-center mb-5 no-print">
+                <button onclick="navigateTo('dashboard')" class="bg-gray-200 px-4 py-2 rounded-xl"><i class="fas fa-arrow-left mr-2"></i>Volver</button>
+                <h2 class="text-xl font-bold text-gray-700">Control de Asistencia Docente</h2>
+                <button id="printReportBtn" class="bg-red-600 text-white px-4 py-2 rounded-xl shadow"><i class="fas fa-print mr-2"></i> Exportar PDF</button>
+            </div>
+            <div id="reportPrintArea" class="acta-container">
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <!-- Imagen pequeña en el reporte (80px de alto) -->
+                    <img src="https://i.imgur.com/FXKXERj.png" alt="Escudo UNMSM" style="height: 80px; display: inline-block; object-fit: contain;">
+                </div>
+                <div class="acta-titulo">UNIVERSIDAD NACIONAL MAYOR DE SAN MARCOS</div>
+                <div class="acta-sub">Universidad del Perú, DECANA DE AMÉRICA</div>
+                <div class="acta-sub" style="font-weight:bold;">FACULTAD DE CIENCIAS MATEMÁTICAS</div>
+                <div class="acta-sub">SEMESTRE ACADÉMICO 2026-1 - REGISTRO DE ASISTENCIA DE PROFESORES</div>
+                <div class="acta-fecha"><strong>Fecha:</strong> <span id="actaFecha"></span> | <strong>Hora:</strong> <span id="actaHora"></span></div>
+                <table class="acta-tabla">
+                    <tr><td style="border:1px solid black; padding:5px;"><strong>ESCUELA PROFESIONAL:</strong> Computación Científica / Matemáticas</td>
+                        <td style="border:1px solid black; padding:5px;"><strong>TURNO / HORARIO:</strong> Diurno - Varios cursos</td>
+                    </tr>
+                    <tr><td style="border:1px solid black; padding:5px;"><strong>RESPONSABLE DEL REGISTRO:</strong> Secretaría Académica</td>
+                        <td style="border:1px solid black; padding:5px;"><strong>OBSERVACIONES:</strong> Control de entrada y salida de docentes</td>
+                    </tr>
+                </table>
+                <table class="acta-tabla">
+                    <thead><tr><th>N°</th><th>APELLIDOS Y NOMBRES</th><th>ENTRADA</th><th>SALIDA</th><th>ESTADO</th></tr></thead>
+                    <tbody id="tablaProfesoresActa"><tr><td colspan="5" style="text-align:center;">Cargando...</td></tr></tbody>
+                </table>
+                <div class="acta-firma">_________________________________<br>Firma y sello de Secretaría Académica</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let allTeacherRecords = [];
+    const TEACHER_RECORDS_KEY = "unmsm_profesores_mg";
+
+    function loadData() {
+        const stored = localStorage.getItem(TEACHER_RECORDS_KEY);
+        if (stored) {
+            allTeacherRecords = JSON.parse(stored);
+        } else {
+            const ahora = new Date();
+            const hoy = `${ahora.getDate().toString().padStart(2,'0')}/${(ahora.getMonth()+1).toString().padStart(2,'0')}/${ahora.getFullYear()}`;
+            const horaActual = ahora.toLocaleTimeString('es-ES', { hour12: false });
+            const haceUnRato = new Date(ahora.getTime() - 3600000).toLocaleTimeString('es-ES', { hour12: false });
+            allTeacherRecords = [
+                { id: 1, username: "jperez", displayName: "Mg. Juan Pérez", tipo: "Entrada", fecha: hoy, hora: haceUnRato, timestampISO: new Date(ahora.getTime() - 3600000).toISOString() },
+                { id: 2, username: "jperez", displayName: "Mg. Juan Pérez", tipo: "Salida", fecha: hoy, hora: horaActual, timestampISO: new Date().toISOString() },
+                { id: 3, username: "mlopez", displayName: "Mg. María López", tipo: "Entrada", fecha: hoy, hora: haceUnRato, timestampISO: new Date(ahora.getTime() - 3600000).toISOString() },
+                { id: 4, username: "mlopez", displayName: "Mg. María López", tipo: "Salida", fecha: hoy, hora: horaActual, timestampISO: new Date().toISOString() }
+            ];
+            saveData();
+        }
+    }
+    function saveData() { localStorage.setItem(TEACHER_RECORDS_KEY, JSON.stringify(allTeacherRecords)); }
+
+    function getCurrentDateTime() {
+        const now = new Date();
+        const fecha = `${now.getDate().toString().padStart(2,'0')}/${(now.getMonth()+1).toString().padStart(2,'0')}/${now.getFullYear()}`;
+        const hora = now.toLocaleTimeString('es-ES', { hour12: false });
+        return { fecha, hora, dateKey: now.toDateString() };
+    }
+
+    function registrarAsistencia(tipo) {
+        if (!currentUser) { alert("No hay sesión activa."); navigateTo('login'); return; }
+        const { fecha, hora, dateKey } = getCurrentDateTime();
+        const registrosHoy = allTeacherRecords.filter(r => r.username === currentUser.username && new Date(r.timestampISO).toDateString() === dateKey);
+        if (tipo === "Salida") {
+            if (!registrosHoy.some(r => r.tipo === "Entrada")) { alert("Primero registre entrada."); return; }
+            const yaSalida = registrosHoy.some(r => r.tipo === "Salida");
+            if (yaSalida && !confirm("Ya hay una salida hoy. ¿Actualizar?")) return;
+            if (yaSalida) {
+                const idx = allTeacherRecords.findIndex(r => r.username === currentUser.username && r.tipo === "Salida" && new Date(r.timestampISO).toDateString() === dateKey);
+                if (idx !== -1) allTeacherRecords.splice(idx, 1);
+            }
+        }
+        if (tipo === "Entrada" && registrosHoy.some(r => r.tipo === "Entrada") && !confirm("Ya hay una entrada hoy. ¿Registrar otra?")) return;
+        const newRecord = { id: Date.now()+Math.random(), username: currentUser.username, displayName: currentUser.displayName, tipo, fecha, hora, timestampISO: new Date().toISOString() };
+        allTeacherRecords.push(newRecord);
+        saveData();
+        alert(`${tipo} registrada a las ${hora}`);
+        actualizarDashboard();
+        if (document.getElementById('page-reporte_profesores') && !document.getElementById('page-reporte_profesores').classList.contains('hidden')) renderReporteProfesores();
+    }
+
+    function actualizarDashboard() {
+        if (!currentUser) return;
+        document.getElementById('dashboardUserName').innerHTML = `Hola, ${currentUser.displayName}`;
+        document.getElementById('todayDate').innerHTML = getCurrentDateTime().fecha;
+        const hoyKey = new Date().toDateString();
+        const misRegistros = allTeacherRecords.filter(r => r.username === currentUser.username && new Date(r.timestampISO).toDateString() === hoyKey);
+        const ultimaEntrada = misRegistros.filter(r=>r.tipo==="Entrada").sort((a,b)=>new Date(b.timestampISO)-new Date(a.timestampISO))[0];
+        const ultimaSalida = misRegistros.filter(r=>r.tipo==="Salida").sort((a,b)=>new Date(b.timestampISO)-new Date(a.timestampISO))[0];
+        document.getElementById('lastEntryTime').innerHTML = ultimaEntrada ? ultimaEntrada.hora : "---";
+        document.getElementById('lastExitTime').innerHTML = ultimaSalida ? ultimaSalida.hora : "---";
+        const badge = document.getElementById('statusBadge');
+        if (misRegistros.length===0) badge.innerHTML = 'Sin registrar';
+        else if (ultimaEntrada && !ultimaSalida) badge.innerHTML = 'En clase';
+        else if (ultimaEntrada && ultimaSalida) badge.innerHTML = 'Jornada finalizada';
+        else badge.innerHTML = 'Solo salida';
+    }
+
+    function renderReporteProfesores() {
+        const hoyKey = new Date().toDateString();
+        const registrosHoy = allTeacherRecords.filter(r => new Date(r.timestampISO).toDateString() === hoyKey);
+        const map = new Map();
+        registrosHoy.forEach(rec => {
+            if (!map.has(rec.username)) map.set(rec.username, { displayName: rec.displayName, entrada: null, salida: null });
+            const prof = map.get(rec.username);
+            if (rec.tipo === "Entrada") prof.entrada = rec.hora;
+            if (rec.tipo === "Salida") prof.salida = rec.hora;
+        });
+        const lista = Array.from(map.entries()).map(([_, d]) => ({
+            displayName: d.displayName,
+            entrada: d.entrada || "---",
+            salida: d.salida || "---",
+            estado: d.entrada ? (d.salida ? "✓ Presente jornada completa" : "🟡 Sin salida") : "❌ Ausente"
+        })).sort((a,b) => a.displayName.localeCompare(b.displayName));
+        const tbody = document.getElementById('tablaProfesoresActa');
+        if (lista.length===0) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">⚠️ Ningún profesor registró hoy</td></tr>';
+        else {
+            tbody.innerHTML = lista.map((p,i)=>`
+                <tr>
+                    <td style="border:1px solid black; text-align:center;">${i+1}</td>
+                    <td style="border:1px solid black;">${p.displayName}</td>
+                    <td style="border:1px solid black; text-align:center;">${p.entrada}</td>
+                    <td style="border:1px solid black; text-align:center;">${p.salida}</td>
+                    <td style="border:1px solid black;">${p.estado}</td>
+                </tr>
+            `).join('');
+        }
+        const ahora = getCurrentDateTime();
+        document.getElementById('actaFecha').innerText = ahora.fecha;
+        document.getElementById('actaHora').innerText = ahora.hora;
+    }
+
+    function exportarReportePDF() {
+        const printContent = document.getElementById('reportPrintArea').cloneNode(true);
+        const ventana = window.open('', '_blank');
+        const style = document.createElement('style');
+        style.textContent = `body { font-family: 'Times New Roman', serif; margin: 20px; } .acta-container { max-width: 1100px; margin: auto; } .acta-titulo { text-align: center; font-weight: bold; font-size: 1.4rem; } .acta-sub { text-align: center; } .acta-fecha { text-align: right; } .acta-tabla { width: 100%; border-collapse: collapse; } .acta-tabla th, .acta-tabla td { border: 1px solid black; padding: 8px; } .acta-tabla th { background: #f0f0f0; } .acta-firma { margin-top: 30px; text-align: right; } img { height: 80px !important; width: auto !important; }`;
+        ventana.document.write('<html><head><title>Acta_UNMSM</title></head><body>');
+        ventana.document.write(style.outerHTML);
+        ventana.document.write(printContent.outerHTML);
+        ventana.document.write('</body></html>');
+        ventana.document.close();
+        ventana.print();
+    }
+
+    function navigateTo(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`page-${page}`).classList.remove('hidden');
+        if (page === 'dashboard') actualizarDashboard();
+        if (page === 'reporte_profesores') renderReporteProfesores();
+    }
+
+    function actualizarRelojes() {
+        const ahora = new Date().toLocaleTimeString('es-ES', { hour12: false });
+        const reloj = document.getElementById('current-time-display');
+        if (reloj) reloj.textContent = ahora;
+        if (document.getElementById('page-reporte_profesores') && !document.getElementById('page-reporte_profesores').classList.contains('hidden')) {
+            const obj = getCurrentDateTime();
+            document.getElementById('actaFecha').innerText = obj.fecha;
+            document.getElementById('actaHora').innerText = obj.hora;
+        }
+    }
+
+    function login(username, password) {
+        if (!username.trim()) { alert("Ingrese usuario"); return false; }
+        let nombre = username.trim().split('.').map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+        currentUser = { username: username.trim(), displayName: `Mg. ${nombre}` };
+        actualizarDashboard();
+        navigateTo('dashboard');
+        return true;
+    }
+
+    function logout() {
+        if (confirm("Cerrar sesión?")) { currentUser = null; navigateTo('login'); document.getElementById('loginUsername').value = ''; document.getElementById('loginPassword').value = ''; }
+    }
+
+    window.addEventListener('load', () => {
+        loadData();
+        setInterval(actualizarRelojes, 1000);
+        actualizarRelojes();
+        document.getElementById('loginForm').addEventListener('submit', (e) => { e.preventDefault(); login(document.getElementById('loginUsername').value, document.getElementById('loginPassword').value); });
+        document.getElementById('logoutBtn')?.addEventListener('click', logout);
+        document.getElementById('printReportBtn')?.addEventListener('click', exportarReportePDF);
+        navigateTo('login');
+    });
+</script>
+</body>
+</html>
